@@ -198,38 +198,86 @@ def cmd_plan(a, db):
     print("清单写到 %s，承重 %d 条，允许丢 %d 条" % (out, len(keep), len(low)))
 
 
+def split_blocks(text):
+    """按空行切段。共现核对以「段」为单位，不用整篇，也不用单行：
+    篇太松（别处的同一个词也算中），行太紧（摘要一换行就散）。"""
+    blocks, cur = [], []
+    for ln in text.splitlines():
+        if ln.strip() == "":
+            if cur:
+                blocks.append("\n".join(cur))
+                cur = []
+        else:
+            cur.append(ln)
+    if cur:
+        blocks.append("\n".join(cur))
+    return blocks
+
+
 def cmd_audit(a, db):
+    """核摘要：锚点必须**在同一段里共现**才算数。
+
+    这条规则来自邻近检索的老做法（Oracle 的 NEAR、OpenSearch 的 span_near）：
+    两个词分别出现在文档里，不等于它们说的是同一件事。
+    所以：
+      全部锚点在同一段     → 在位
+      只命中一部分         → 分散（报这一处缺哪个）
+      一个锚点都没有       → 丢了
+      条目只有一个锚点     → 弱（词在不能证明事在，补第二个锚点）
+    """
     if not os.path.exists(a.summary):
         print("读不到摘要文件：" + a.summary)
         sys.exit(2)
     with open(a.summary, "r", encoding="utf-8", errors="replace") as f:
         text = f.read()
+    blocks = split_blocks(text)
     check = [e for e in db["entries"] if e["survive"] != "optional" and effective(e) >= 3]
     if not check:
         print("没有需要核的条目。")
         return
-    missing = []
-    print("核 %d 条（对着 %s）" % (len(check), os.path.basename(a.summary)))
+    missing, partial, weak = [], [], []
+    print("核 %d 条（对着 %s，共 %d 段）" % (len(check), os.path.basename(a.summary), len(blocks)))
     print("-" * 84)
     for e in sorted(check, key=lambda x: -effective(x)):
-        if not e["anchors"]:
+        anchors = e["anchors"]
+        if not anchors:
             print("  ? %-6s 无锚点，核不了（补 anchor）" % e["id"])
             continue
-        lost = [t for t in e["anchors"] if t not in text]
-        if not lost:
-            print("  + %-6s 在位  %s" % (e["id"], e["text"][:42]))
-            hit = next((ln.strip() for ln in text.splitlines()
-                        if t in ln), "") if (t := e["anchors"][0]) else ""
-            if hit:
-                print("        摘要里：%s" % hit[:76])
-        else:
+        hits = []
+        for i, b in enumerate(blocks):
+            got = [t for t in anchors if t in b]
+            if got:
+                hits.append((i, got))
+        if not hits:
             missing.append(e)
-            print("  - %-6s 丢了  锚点缺：%s  ｜ %s" % (e["id"], "、".join(lost), e["text"][:34]))
+            print("  - %-6s 丢了  锚点全缺：%s  ｜ %s"
+                  % (e["id"], "、".join(anchors), e["text"][:30]))
+            continue
+        best_i, best_got = max(hits, key=lambda x: len(x[1]))
+        line = next((ln.strip() for ln in blocks[best_i].splitlines()
+                     if best_got[0] in ln), "")
+        if len(anchors) == 1:
+            weak.append(e)
+            print("  ~ %-6s 弱    只有一个锚点「%s」，词在不能证明事在  ｜ %s"
+                  % (e["id"], anchors[0], e["text"][:26]))
+        elif len(best_got) == len(anchors):
+            print("  + %-6s 在位  %s" % (e["id"], e["text"][:40]))
+        else:
+            partial.append(e)
+            gap = [t for t in anchors if t not in best_got]
+            print("  ! %-6s 分散  锚点没在同一段里共现，这一处缺：%s  ｜ %s"
+                  % (e["id"], "、".join(gap), e["text"][:24]))
+        if line:
+            print("        摘要里：%s" % line[:76])
     print("-" * 84)
-    if missing:
-        print("结论：%d 条承重的东西不在里面。补法不是重压，是拿清单去原文补段。" % len(missing))
+    bad = len(missing) + len(partial) + len(weak)
+    if bad:
+        print("结论：%d 条没核住（丢了 %d、分散 %d、单锚点 %d）。"
+              % (bad, len(missing), len(partial), len(weak)))
+        if weak:
+            print("单锚点不算丢，但也不算核过——给它补第二个锚点。")
         sys.exit(1)
-    print("结论：承重的都还在。")
+    print("结论：承重的都在，而且都在同一段里共现。")
 
 
 def main():

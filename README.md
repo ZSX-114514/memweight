@@ -86,7 +86,8 @@ python -m unittest discover -s tests -v
 ```
 
 12 个用例，只用标准库，不需要装任何东西。覆盖 add/去重/权重钳位、touch 的加成效、
-闲置衰减、plan 的取舍、audit 的三种退出码（0 都在 / 1 有丢 / 2 读不到摘要）、distill 的分档。
+闲置衰减、plan 的取舍、audit 的判定（同在位/分散/弱/三种退出码）、distill 的分档。
+（2026-12-01 补到 15 个：加了「单锚点只算弱」「锚点分居两段算分散」「在位要打印命中行」三条。）
 
 推送和 PR 会自动跑（`.github/workflows/test.yml`，Python 3.10 和 3.12 各一遍）。
 

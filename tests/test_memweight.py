@@ -114,7 +114,7 @@ class MemWeight(unittest.TestCase):
             f.write("今天聊了超时的事，结论先这样。")   # 有「超时」没「8秒」
         code, out = run(["audit", "--summary", summary], self.data)
         self.assertEqual(code, 1, out)
-        self.assertIn("丢了", out)
+        self.assertIn("分散", out)          # 只中一部分，不再笼统报「丢了」
         self.assertIn("8秒", out)
 
     def test_audit_passes_when_all_anchors_present(self):
@@ -125,11 +125,34 @@ class MemWeight(unittest.TestCase):
             f.write("约定：超时 8秒，别无限等。")
         code, out = run(["audit", "--summary", summary], self.data)
         self.assertEqual(code, 0, out)
-        self.assertIn("都还在", out)
+        self.assertIn("在位", out)
+        self.assertIn("同一段", out)
+
+    def test_single_anchor_is_weak_not_ok(self):
+        # 常见词（比如「宿主」）在别处出现，不能算核过
+        run(["add", "--text", "压缩是宿主做的", "--weight", "5", "--anchor", "宿主"], self.data)
+        summary = os.path.join(self.tmp, "summary.txt")
+        with open(summary, "w", encoding="utf-8") as f:
+            f.write("这是宿主压出来的摘要。\n")   # 就是那个别处的「宿主」
+        code, out = run(["audit", "--summary", summary], self.data)
+        self.assertEqual(code, 1, out)
+        self.assertIn("弱", out)
+        self.assertIn("只有一个锚点", out)
+
+    def test_anchors_in_different_paragraphs_is_partial(self):
+        run(["add", "--text", "超时设 8 秒", "--weight", "5",
+             "--anchor", "8秒,超时"], self.data)
+        summary = os.path.join(self.tmp, "summary.txt")
+        with open(summary, "w", encoding="utf-8") as f:
+            f.write("第一段提到超时。\n\n第二段才写 8秒。\n")   # 分居两段
+        code, out = run(["audit", "--summary", summary], self.data)
+        self.assertEqual(code, 1, out)
+        self.assertIn("分散", out)
 
     def test_audit_shows_the_line_it_matched(self):
-        # 报"在位"时要把摘要里那一行打出来，好判断是概念还在还是真丢了
-        run(["add", "--text", "超时设 8 秒", "--weight", "5", "--anchor", "8秒"], self.data)
+        # 报「在位」时要把摘要里那一行打出来，好判断是概念还在还是真丢了
+        run(["add", "--text", "超时设 8 秒", "--weight", "5",
+             "--anchor", "8秒,超时"], self.data)
         summary = os.path.join(self.tmp, "summary.txt")
         with open(summary, "w", encoding="utf-8") as f:
             f.write("第一行无关。\n约定：超时 8秒，别无限等。\n")
