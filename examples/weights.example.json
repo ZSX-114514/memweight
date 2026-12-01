@@ -1,0 +1,38 @@
+{
+  "updated": "2026-12-01T19:20:00",
+  "entries": [
+    {
+      "id": "w0001",
+      "text": "接口超时一律设 8 秒，别用默认的无限等",
+      "weight": 5,
+      "survive": "verbatim",
+      "anchors": ["8秒", "超时"],
+      "why": "被拖死过一次",
+      "hits": 3,
+      "updated": "2026-12-01T19:20:00",
+      "last_used": "2026-12-01T19:20:00"
+    },
+    {
+      "id": "w0002",
+      "text": "这台机器的 python 在 dsh 运行时里，系统的 py 没装 numpy",
+      "weight": 4,
+      "survive": "digest",
+      "anchors": ["dsh-runtimes", "numpy"],
+      "why": "换环境就踩一次，踩了三次",
+      "hits": 1,
+      "updated": "2026-12-01T19:20:00",
+      "last_used": "2026-11-20T10:00:00"
+    },
+    {
+      "id": "w0003",
+      "text": "某个只在当时有用的临时决定，允许被压掉",
+      "weight": 1,
+      "survive": "optional",
+      "anchors": [],
+      "why": "",
+      "hits": 0,
+      "updated": "2026-12-01T19:20:00",
+      "last_used": "2026-12-01T19:20:00"
+    }
+  ]
+}
