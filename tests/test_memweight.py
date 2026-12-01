@@ -127,6 +127,17 @@ class MemWeight(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("都还在", out)
 
+    def test_audit_shows_the_line_it_matched(self):
+        # 报"在位"时要把摘要里那一行打出来，好判断是概念还在还是真丢了
+        run(["add", "--text", "超时设 8 秒", "--weight", "5", "--anchor", "8秒"], self.data)
+        summary = os.path.join(self.tmp, "summary.txt")
+        with open(summary, "w", encoding="utf-8") as f:
+            f.write("第一行无关。\n约定：超时 8秒，别无限等。\n")
+        code, out = run(["audit", "--summary", summary], self.data)
+        self.assertEqual(code, 0, out)
+        self.assertIn("摘要里：", out)
+        self.assertIn("超时 8秒", out)
+
     def test_audit_on_missing_file_exits_2(self):
         run(["add", "--text", "占位", "--weight", "5", "--anchor", "x"], self.data)
         code, out = run(["audit", "--summary", os.path.join(self.tmp, "nope.txt")], self.data)

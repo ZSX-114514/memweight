@@ -218,6 +218,10 @@ def cmd_audit(a, db):
         lost = [t for t in e["anchors"] if t not in text]
         if not lost:
             print("  + %-6s 在位  %s" % (e["id"], e["text"][:42]))
+            hit = next((ln.strip() for ln in text.splitlines()
+                        if t in ln), "") if (t := e["anchors"][0]) else ""
+            if hit:
+                print("        摘要里：%s" % hit[:76])
         else:
             missing.append(e)
             print("  - %-6s 丢了  锚点缺：%s  ｜ %s" % (e["id"], "、".join(lost), e["text"][:34]))
