@@ -70,8 +70,19 @@ python memweight.py audit --summary pastes/summary.txt
 
 **别用昨天的摘要核今天的条目。**我第一次就这么干的，七条全报「丢了」，工具没错，是我输入选错了。`audit` 只能核「这段话被压掉的那段时间里」写下的条目。
 
+## 跑测试
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+12 个用例，只用标准库，不需要装任何东西。覆盖 add/去重/权重钳位、touch 的加成效、
+闲置衰减、plan 的取舍、audit 的三种退出码（0 都在 / 1 有丢 / 2 读不到摘要）、distill 的分档。
+
+推送和 PR 会自动跑（`.github/workflows/test.yml`，Python 3.10 和 3.12 各一遍）。
+
 ## 还没做的
 
-- 没有测试，只有手工跑过。
 - 时间衰减的阈值（3 次一级、7 天一级）是拍的，没校准过。
 - 不做跨文件的合并，一个 `--data` 一张表。
+- 没有对 Windows 之外做过手工验证（测试本身是跨平台的，CI 在 ubuntu 上跑）。
