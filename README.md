@@ -43,6 +43,15 @@ python memweight.py audit --summary pastes/summary.txt
 
 一个可以照着改的例子在 `examples/weights.example.json`。
 
+## 一个真实案例（不是编的示例）
+
+[`docs/case-study.md`](docs/case-study.md)：拿一段真实的会话压缩摘要核了 7 条承重的东西，6 条在位，1 条报了丢。
+
+丢的那条最有意思——摘要保住了「引号里的话必须逐字对得上」这句话，但**「转述」这个专名没了**。
+概念还在，名字丢了。所以锚点要挑**专名和数字**，别挑概念词。
+
+样本量 1，那里也写清了这次不能证明什么。
+
 ## 有效权重怎么算
 
 ```
